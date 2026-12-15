@@ -1,19 +1,29 @@
 import pytest
 
 
-# класс TestBooksCollector объединяет набор тестов, которыми мы покрываем наше приложение BooksCollector
-
-
 class TestBooksCollector:
 
-    # пример теста:
-    # обязательно указывать префикс test_
-    # дальше идет название метода, который тестируем add_new_book_
-    # затем, что тестируем add_two_books - добавление двух книг
-    def test_add_new_book_add_two_books(self, collector):
-        # проверяем, что добавилось именно две
-        # словарь books_rating, который нам возвращает метод get_books_rating, имеет длину 2
-        assert len(collector.get_books_genre()) == 2
+    @pytest.mark.parametrize("length", [1, 40])
+    def test_add_new_book(self, collector, length):
+        title = "А" * length
+        collector.add_new_book(title)
+        assert collector.get_book_genre(title) == ""
+
+    @pytest.mark.parametrize("title", ["", "А" * 41])
+    def test_add_new_book_invalid_length(self, collector, title):
+        before = collector.get_books_genre().copy()
+        collector.add_new_book(title)
+        assert collector.get_books_genre() == before
+
+    def test_set_book_genre_invalid_book(self, collector):
+        collector.set_book_genre("Нет в коллекции", "Ужасы")
+        assert "Нет в коллекции" not in collector.get_books_genre()
+
+    def test_set_book_genre_invalid_genre(self, collector):
+        title = "Гордость и предубеждение и зомби"
+        collector.set_book_genre(title, "Ужасы")
+        collector.set_book_genre(title, "Поэзия")
+        assert collector.get_book_genre(title) == "Ужасы"
 
     @pytest.mark.parametrize(
         'genre', ['Фантастика', 'Ужасы', 'Детективы', 'Мультфильмы', 'Комедии']
@@ -53,15 +63,14 @@ class TestBooksCollector:
         }
         assert collector.get_books_genre() == expected_result
 
-    @pytest.mark.parametrize(
-        'genre', ['Фантастика', 'Ужасы', 'Детективы', 'Мультфильмы', 'Комедии']
-    )
-    # получение книг, которые подходят для детей
+    @pytest.mark.parametrize("genre", ["Фантастика", "Мультфильмы", "Комедии"])
     def test_books_for_children(self, collector, genre):
-        collector.set_book_genre('Гордость и предубеждение и зомби', genre)
-        collector.set_book_genre('Что делать, если ваш кот хочет вас убить', genre)
-        collector.books_for_children = collector.get_books_for_children()
-        assert 'Ужасы' and 'Детективы' not in collector.books_for_children
+        collector.add_new_book("Для детей")
+        collector.set_book_genre("Для детей", genre)
+        collector.set_book_genre("Гордость и предубеждение и зомби", "Ужасы")
+        collector.set_book_genre("Что делать, если ваш кот хочет вас убить", "Детективы")
+        collector.add_new_book("Без жанра")
+        assert collector.get_books_for_children() == ["Для детей"]
 
     # добавление книг в избранное
     def test_add_book_in_favorites(self, collector):
